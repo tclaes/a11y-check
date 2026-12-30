@@ -6,6 +6,10 @@ class A11yHeader extends LitElement {
       display: block;
       background: var(--color-surface);
       border-bottom: 1px solid var(--color-border);
+    }
+
+    /* Not on :host: the page-level * reset would override it */
+    header {
       padding: 0 var(--space-4);
     }
   
@@ -30,7 +34,7 @@ class A11yHeader extends LitElement {
   
     .logo-badge {
       background: var(--color-primary);
-      color: #fff;
+      color: var(--color-white);
       padding: var(--space-half) var(--space-1);
       border-radius: var(--radius-sm);
       font-size: var(--text-sm);
@@ -47,24 +51,31 @@ class A11yHeader extends LitElement {
       transition: color 0.15s, background 0.15s;
     }
   
-    nav a:hover, nav a:focus {
+    nav a:hover, nav a:focus-visible {
       color: var(--color-primary);
       background: var(--color-primary-bg);
-      outline: none;
+    }
+
+    nav a:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
     }
   `;
 
   render() {
     return html`
-      <div class="header-inner">
-        <a href="/" class="logo" aria-label="a11y-check home">
-          <span class="logo-badge">a11y</span>
-          check.eu
-        </a>
-        <nav aria-label="Main navigation">
-          <a href="https://github.com/tclaes/a11y-check" target="_blank" rel="noopener">GitHub</a>
-        </nav>
-      </div>
+      <header>
+        <div class="header-inner">
+          <a href="/" class="logo" aria-label="a11y-check home">
+            <span class="logo-badge">a11y</span>
+            check.eu
+          </a>
+          <nav aria-label="Main navigation">
+            <a href="/about.html">About</a>
+            <a href="https://github.com/tclaes/a11y-check" target="_blank" rel="noopener">GitHub</a>
+          </nav>
+        </div>
+      </header>
     `;
   }
 }

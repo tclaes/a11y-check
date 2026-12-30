@@ -1,0 +1,49 @@
+name: After release
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  tag:
+    name: Tag version
+    if: github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the version tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.head_ref }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/v${HEAD_REF#*/}" -f sha="$MERGE_SHA"
+
+  back-merge:
+    name: Open PR to develop
+    if: github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Open a PR from main to develop
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          open=$(gh pr list --base develop --head main --state open --json number --jq length)
+          if [[ "$open" != 0 ]]; then
+            echo "A PR from main to develop is already open and now includes $HEAD_REF."
+            exit 0
+          fi
+          gh pr create --base develop --head main \
+            --title "Merge $HEAD_REF back into develop" \
+            --body "Brings \`main\` back into \`develop\` after \`$HEAD_REF\`. Use a merge commit, not a squash."

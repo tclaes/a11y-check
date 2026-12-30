@@ -1,6 +1,6 @@
 {
   "name": "a11y-check",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Web accessibility checker powered by axe-core",
   "engines": {
@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint:css": "stylelint 'components/**/*.js'"
+    "lint:css": "stylelint \"**/*.css\" \"components/**/*.js\" --ignore-path .gitignore"
   },
   "dependencies": {
     "@sparticuz/chromium": "131.0.1",
