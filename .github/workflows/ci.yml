@@ -5,6 +5,14 @@ on:
     branches:
       - develop
       - main
+  # The back-merge PR's head is main itself, so this run supplies its required
+  # "Test suite" check. PRs opened by a workflow don't start CI on their own.
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
 
 jobs:
   test:
