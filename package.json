@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint:css": "stylelint 'components/**/*.js'"
+    "lint:css": "stylelint \"**/*.css\" \"components/**/*.js\" --ignore-path .gitignore"
   },
   "dependencies": {
     "@sparticuz/chromium": "131.0.1",
