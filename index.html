@@ -36,20 +36,11 @@
 </head>
 <body>
 
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <nav aria-label="Skip links">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+  </nav>
 
-  <header>
-    <div class="header-inner">
-      <a href="/" class="logo" aria-label="a11y-check home">
-        <span class="logo-badge">a11y</span>
-        check.eu
-      </a>
-      <nav aria-label="Main navigation">
-        <a href="/about.html">About</a>
-        <a href="https://github.com/tclaes/a11y-check" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-    </div>
-  </header>
+  <a11y-header></a11y-header>
 
   <section class="hero" aria-labelledby="hero-heading">
     <h1 id="hero-heading">
@@ -77,11 +68,12 @@
         <div class="input-group">
           <label for="url-input" class="sr-only">Website URL</label>
           <input
-            type="url"
+            type="text"
             id="url-input"
-            placeholder="https://example.com"
+            placeholder="example.com"
             aria-label="Website URL to check"
             autocomplete="url"
+            inputmode="url"
             required
           />
           <button type="submit">Analyse</button>
@@ -242,18 +234,11 @@
 
   </main>
 
-  <footer>
-    <p>
-      &copy; 2026 <strong>a11y-check.eu</strong> &mdash;
-      Built with ♥ for a more accessible web &mdash;
-      <a href="/about.html">About</a> &middot;
-      <a href="/privacy.html">Privacy Policy</a> &middot;
-      <a href="https://www.w3.org/WAI/standards-guidelines/wcag/" target="_blank" rel="noopener">WCAG Guidelines</a> &middot;
-      <a href="https://github.com/dequelabs/axe-core" target="_blank" rel="noopener">axe-core</a>
-    </p>
-  </footer>
+  <a11y-footer></a11y-footer>
 
   <script src="cookie-consent.js" defer></script>
   <script src="checker.js" defer></script>
+  <script type="module" src="components/header.js"></script>
+  <script type="module" src="components/footer.js"></script>
 </body>
 </html>

@@ -1,0 +1,27 @@
+name: Release source
+
+# Rulesets can't limit which branch merges into main, so this required check does.
+on:
+  pull_request:
+    branches:
+      - main
+    # "edited" covers a PR that is retargeted to main.
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  check:
+    name: Release source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a release or hotfix branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          pattern='^(release|hotfix)/[0-9]+\.[0-9]+\.[0-9]+$'
+          if [[ "$HEAD_REPO" != "$GITHUB_REPOSITORY" || ! "$HEAD_REF" =~ $pattern ]]; then
+            echo "::error::Only release/x.y.z and hotfix/x.y.z branches of this repository can merge into main. Target develop instead."
+            exit 1
+          fi
