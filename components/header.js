@@ -24,22 +24,13 @@ class A11yHeader extends LitElement {
   
     .logo {
       display: flex;
-      align-items: center;
-      gap: var(--space-1);
-      text-decoration: none;
-      color: var(--color-text);
-      font-weight: var(--font-bold);
-      font-size: var(--text-xl);
-    }
-  
-    .logo-badge {
-      background: var(--color-primary);
-      color: var(--color-white);
-      padding: var(--space-half) var(--space-1);
       border-radius: var(--radius-sm);
-      font-size: var(--text-sm);
-      font-weight: var(--font-extrabold);
-      letter-spacing: 0.5px;
+    }
+
+    /* Offset keeps the real focus ring clear of the frame in the logo */
+    .logo:focus-visible {
+      outline: 2px solid var(--color-text);
+      outline-offset: 4px;
     }
   
     nav a {
@@ -67,8 +58,7 @@ class A11yHeader extends LitElement {
       <header>
         <div class="header-inner">
           <a href="/" class="logo" aria-label="a11y-check home">
-            <span class="logo-badge">a11y</span>
-            check.eu
+            <img src="/logo.svg" alt="" width="136" height="44" />
           </a>
           <nav aria-label="Main navigation">
             <a href="/about.html">About</a>
