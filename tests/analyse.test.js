@@ -4,7 +4,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 // Because handler calls _seam.runAudit (a shared object property), we can
 // replace _seam.runAudit per-test without needing to mock puppeteer.
 const mod = (await import('../netlify/functions/analyse.js')).default;
-const { handler, _shapeRule, _formatError, _seam } = mod;
+const { handler, _shapeRule, _formatError, _describeForLog, _seam } = mod;
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -33,10 +33,10 @@ function post(body) {
 // ── Handler: HTTP method validation ──────────────────────────────────────────
 
 describe('handler — HTTP method', () => {
-  it('OPTIONS → 204 with CORS headers', async () => {
+  it('OPTIONS → 405, so other origins cannot pass a CORS preflight', async () => {
     const res = await handler({ httpMethod: 'OPTIONS' });
-    expect(res.statusCode).toBe(204);
-    expect(res.headers['Access-Control-Allow-Origin']).toBe('*');
+    expect(res.statusCode).toBe(405);
+    expect(res.headers).not.toHaveProperty('Access-Control-Allow-Origin');
   });
 
   it('GET → 405', async () => {
@@ -126,7 +126,7 @@ describe('handler — audit outcomes', () => {
 
   it('passes the resolved URL to _runAudit', async () => {
     await post({ url: 'https://example.com' });
-    expect(_seam.runAudit).toHaveBeenCalledWith('https://example.com');
+    expect(_seam.runAudit).toHaveBeenCalledWith('https://example.com', expect.any(AbortSignal));
   });
 
   it('runAudit returns error → 502', async () => {
@@ -146,13 +146,43 @@ describe('handler — audit outcomes', () => {
 
     expect(res.statusCode).toBe(504);
     expect(JSON.parse(res.body).error).toMatch(/too long/i);
+    expect(_seam.runAudit.mock.calls[0][1].aborted).toBe(true);
     vi.useRealTimers();
   });
 
-  it('all responses include CORS headers', async () => {
+  it('does not abort an audit that finishes in time', async () => {
+    await post({ url: 'https://example.com' });
+    expect(_seam.runAudit.mock.calls[0][1].aborted).toBe(false);
+  });
+
+  it('responds with JSON and no CORS headers', async () => {
     const res = await post({ url: 'https://example.com' });
-    expect(res.headers['Access-Control-Allow-Origin']).toBe('*');
+    expect(res.headers).not.toHaveProperty('Access-Control-Allow-Origin');
     expect(res.headers['Content-Type']).toBe('application/json');
+  });
+});
+
+// ── Private addresses ─────────────────────────────────────────────────────────
+
+describe('handler — private addresses', () => {
+  it.each(['http://127.0.0.1:9001/', 'http://2130706433/', 'http://[::1]/', 'http://169.254.169.254/latest/'])(
+    '%s → 400 without starting a browser',
+    async (url) => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const res = await post({ url });
+      expect(res.statusCode).toBe(400);
+      expect(JSON.parse(res.body).error).toMatch(/private or internal/i);
+      log.mockRestore();
+    }
+  );
+});
+
+// ── _describeForLog ───────────────────────────────────────────────────────────
+
+describe('_describeForLog', () => {
+  it('keeps the error but leaves out the audited site', () => {
+    expect(_describeForLog(new Error('net::ERR_FAILED at https://secret.example/a?b=c'))).toBe('Error: net::ERR_FAILED at [url]');
+    expect(_describeForLog(new Error('getaddrinfo ENOTFOUND secret.example'))).toBe('Error: getaddrinfo ENOTFOUND [host]');
   });
 });
 
