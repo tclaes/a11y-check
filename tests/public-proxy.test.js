@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { vi, describe, it, expect, beforeAll, afterAll, onTestFinished } from 'vitest';
 import dns from 'node:dns';
 import http from 'node:http';
 import net from 'node:net';
@@ -87,10 +87,12 @@ describe('startPublicProxy', () => {
     withProxy({ isAllowed: () => true }, async (proxy, port) => {
       const hits = vi.fn();
       site.on('connection', hits);
+      onTestFinished(() => { site.off('connection', hits); });
       let finishLookup;
       const lookup = vi.spyOn(dns.promises, 'lookup').mockImplementation(
         () => new Promise((resolve) => { finishLookup = () => resolve([{ address: '127.0.0.1', family: 4 }]); })
       );
+      onTestFinished(() => lookup.mockRestore());
       const request = open(port).catch(() => {});
       await vi.waitFor(() => expect(finishLookup).toBeDefined());
       proxy.close();
@@ -98,7 +100,5 @@ describe('startPublicProxy', () => {
       finishLookup();
       await new Promise((resolve) => { setTimeout(resolve, 50); });
       expect(hits).not.toHaveBeenCalled();
-      lookup.mockRestore();
-      site.off('connection', hits);
     }));
 });

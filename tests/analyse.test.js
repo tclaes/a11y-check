@@ -170,17 +170,17 @@ describe('handler — audit outcomes', () => {
 // ── Private addresses ─────────────────────────────────────────────────────────
 
 describe('handler — private addresses', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it.each(['http://127.0.0.1:9001/', 'http://2130706433/', 'http://[::1]/', 'http://169.254.169.254/latest/'])(
     '%s → 400 without starting a browser',
     async (url) => {
-      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => {});
       const launch = vi.spyOn(puppeteer, 'launch').mockRejectedValue(new Error('launched'));
       const res = await post({ url });
       expect(res.statusCode).toBe(400);
       expect(JSON.parse(res.body).error).toMatch(/private or internal/i);
       expect(launch).not.toHaveBeenCalled();
-      launch.mockRestore();
-      log.mockRestore();
     }
   );
 
@@ -194,8 +194,6 @@ describe('handler — private addresses', () => {
     await _seam.runAudit('https://example.com', deadline.signal);
     expect(lookup).toHaveBeenCalled();
     expect(launch).not.toHaveBeenCalled();
-    lookup.mockRestore();
-    launch.mockRestore();
   });
 });
 
