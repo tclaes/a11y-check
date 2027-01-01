@@ -1,4 +1,9 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { createRequire } from 'node:module';
+import dns from 'node:dns';
+
+// The same object the function calls, so launches can be counted.
+const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 
 // Import the CJS module. Its default export IS module.exports.
 // Because handler calls _seam.runAudit (a shared object property), we can
@@ -169,12 +174,29 @@ describe('handler — private addresses', () => {
     '%s → 400 without starting a browser',
     async (url) => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const launch = vi.spyOn(puppeteer, 'launch').mockRejectedValue(new Error('launched'));
       const res = await post({ url });
       expect(res.statusCode).toBe(400);
       expect(JSON.parse(res.body).error).toMatch(/private or internal/i);
+      expect(launch).not.toHaveBeenCalled();
+      launch.mockRestore();
       log.mockRestore();
     }
   );
+
+  it('does not start a browser when the deadline passes during the lookup', async () => {
+    const launch = vi.spyOn(puppeteer, 'launch').mockRejectedValue(new Error('launched'));
+    const deadline = new AbortController();
+    const lookup = vi.spyOn(dns.promises, 'lookup').mockImplementation(async () => {
+      deadline.abort();
+      return [{ address: '8.8.8.8', family: 4 }];
+    });
+    await _seam.runAudit('https://example.com', deadline.signal);
+    expect(lookup).toHaveBeenCalled();
+    expect(launch).not.toHaveBeenCalled();
+    lookup.mockRestore();
+    launch.mockRestore();
+  });
 });
 
 // ── _describeForLog ───────────────────────────────────────────────────────────
@@ -183,6 +205,8 @@ describe('_describeForLog', () => {
   it('keeps the error but leaves out the audited site', () => {
     expect(_describeForLog(new Error('net::ERR_FAILED at https://secret.example/a?b=c'))).toBe('Error: net::ERR_FAILED at [url]');
     expect(_describeForLog(new Error('getaddrinfo ENOTFOUND secret.example'))).toBe('Error: getaddrinfo ENOTFOUND [host]');
+    expect(_describeForLog(new Error('getaddrinfo ESERVFAIL secret.example'))).toBe('Error: getaddrinfo ESERVFAIL [host]');
+    expect(_describeForLog(new Error('connect ETIMEDOUT 8.8.8.8:443'))).toBe('Error: connect ETIMEDOUT [host]');
   });
 });
 

@@ -83,8 +83,12 @@ async function runAudit(url, signal) {
     // Fail early with a clear message. The proxy repeats this check for every
     // connection the page makes.
     await resolvePublic(new URL(url).hostname);
+    signal?.throwIfAborted();
 
     proxy = await startPublicProxy();
+    const executablePath = await chromium.executablePath();
+    signal?.throwIfAborted();
+
     browser = await puppeteer.launch({
       args: [
         ...chromium.args,
@@ -93,10 +97,10 @@ async function runAudit(url, signal) {
         '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
       ],
       defaultViewport: chromium.defaultViewport,
-      executablePath: await chromium.executablePath(),
+      executablePath,
       headless: chromium.headless,
     });
-    if (signal?.aborted) throw new Error('Audit aborted');
+    signal?.throwIfAborted();
 
     const page = await browser.newPage();
 
@@ -168,7 +172,9 @@ function proxyFailure(err, proxy) {
 // Audited URLs are never stored, so keep them out of the logs as well.
 function describeForLog(err) {
   const text = `${err?.name || 'Error'}: ${err?.message || err}`;
-  return text.replace(/\b(?:https?|wss?):\/\/\S+/gi, '[url]').replace(/(ENOTFOUND|EAI_AGAIN) \S+/g, '$1 [host]');
+  return text
+    .replace(/\b(?:https?|wss?):\/\/\S+/gi, '[url]')
+    .replace(/\b(getaddrinfo|connect) (\S+) \S+/g, '$1 $2 [host]');
 }
 
 function shapeRule(rule) {

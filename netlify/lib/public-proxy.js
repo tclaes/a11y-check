@@ -69,6 +69,7 @@ async function startPublicProxy({ isAllowed = isPublicAddress } = {}) {
       const target = new URL(req.url);
       if (target.protocol !== 'http:') throw codedError('ERR_UNSUPPORTED_PROTOCOL');
       const address = await resolvePublic(target.hostname, isAllowed);
+      if (req.socket.destroyed) return; // closed during the lookup
       const upstream = http.request(
         {
           host: address,
@@ -105,6 +106,7 @@ async function startPublicProxy({ isAllowed = isPublicAddress } = {}) {
       const target = new URL(`http://${req.url}`);
       const port = Number(req.url.slice(req.url.lastIndexOf(':') + 1));
       const address = await resolvePublic(target.hostname, isAllowed);
+      if (client.destroyed) return; // closed during the lookup
       const upstream = net.connect(port, address);
       sockets.add(upstream);
       upstream.on('close', () => {
